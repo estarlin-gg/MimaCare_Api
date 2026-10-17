@@ -56,6 +56,8 @@ services:
       - key: Jwt__Key
         generateValue: true
 
-      # --- CORS: opcional, descomenta y pon el dominio del frontend ---
+      # --- CORS ---
+      # Por defecto la API acepta peticiones desde CUALQUIER origen (la auth va
+      # por Bearer token, no por cookies). Descomenta solo si quieres restringir:
       # - key: Cors__AllowedOrigins
-      #   value: https://mi-frontend.vercel.app
+      #   value: https://mi-frontend.vercel.app,http://localhost:5173

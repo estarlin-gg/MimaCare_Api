@@ -220,24 +220,35 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
 
 
-// CORS (opcional). Se habilita solo si existe Cors:AllowedOrigins
-// (lista separada por comas), por ejemplo:
-//   Cors__AllowedOrigins=https://mi-frontend.vercel.app,http://localhost:3000
+// CORS
+// Por defecto se aceptan peticiones desde CUALQUIER origen: la autenticación va
+// por Bearer token (no por cookies), así que abrir CORS no expone sesiones.
+// Se refleja el Origin de la petición (compatible con withCredentials).
+//
+// Si algún día quieres restringirlo, define Cors__AllowedOrigins con la lista
+// separada por comas: Cors__AllowedOrigins=https://mi-frontend.com,http://localhost:5173
 
 var allowedOrigins = builder.Configuration["Cors:AllowedOrigins"]?
-    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    .Where(origin => origin != "*")
+    .ToArray();
 
-if (allowedOrigins is { Length: > 0 })
+builder.Services.AddCors(options =>
 {
-    builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy =>
     {
-        options.AddDefaultPolicy(policy => policy
-            .WithOrigins(allowedOrigins)
-            .AllowAnyHeader()
-            .AllowAnyMethod()
-            .AllowCredentials());
+        policy.AllowAnyHeader().AllowAnyMethod();
+
+        if (allowedOrigins is { Length: > 0 })
+        {
+            policy.WithOrigins(allowedOrigins).AllowCredentials();
+        }
+        else
+        {
+            policy.SetIsOriginAllowed(_ => true).AllowCredentials();
+        }
     });
-}
+});
 
 
 // OPEN API
@@ -324,10 +335,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionMiddleware();
 
-if (allowedOrigins is { Length: > 0 })
-{
-    app.UseCors();
-}
+app.UseCors();
 
 app.UseAuthentication();
 

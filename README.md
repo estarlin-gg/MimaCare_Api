@@ -321,7 +321,7 @@ Si creas el servicio **a mano** (Web Service → Language **Docker** → Dockerf
 | `SUPABASE_DB_PASSWORD` | *(contraseña de Supabase — secreto)* |
 | `Jwt__Key` | Cadena aleatoria de 32+ caracteres (o déjala que la genere Render) |
 
-Y en *Advanced → Health Check Path*: `/health`. Opcionalmente puedes sobreescribir `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME`, `SUPABASE_DB_USER` y `Cors__AllowedOrigins`.
+Y en *Advanced → Health Check Path*: `/health`. Opcionalmente puedes sobreescribir `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME` y `SUPABASE_DB_USER`.
 
 > **No definas `PORT`**: Render la inyecta y el contenedor la respeta.
 
@@ -336,7 +336,7 @@ Alternativa en el dashboard de Render (sin Blueprint): crear un **Web Service** 
 
 Consideraciones para producción:
 - `ASPNETCORE_ENVIRONMENT` debe ser `Production` para no exponer `/scalar` ni el token de reset de contraseña.
-- CORS (opcional): define `Cors__AllowedOrigins=https://tu-frontend.com,http://localhost:5173` solo si el frontend vive en otro dominio.
+- **CORS: abierto para cualquier origen** (por defecto). La API responde con el `Origin` de la petición, así que funciona desde cualquier frontend, dominio o puerto (`localhost:5173`, Vercel, Netlify, una app móvil vía webview…). Esto no expone sesiones porque la autenticación va por **Bearer token** (no cookies). Si algún día quieres restringirlo, define `Cors__AllowedOrigins=https://tu-frontend.com,http://localhost:5173` (lista exacta, sin barra final).
 - RLS en Supabase: el aislamiento multi-clínica ya lo hace la API (claim `clinicId`); si además habilitas RLS en tablas, configura las policies con la misma regla.
 - El pooler de Supabase tiene límite de conexiones (session mode): no hace falta tunear nada, EF Core abre las que necesita.
 
