@@ -21,6 +21,13 @@ namespace MimaCare.Domain.Entities
 
         public bool IsActive { get; set; } = true;
 
+        // Recordatorios de cita por WhatsApp.
+        // Se envían "ReminderDaysBefore" días antes de la cita y el paciente
+        // puede confirmar, cancelar o reprogramar desde el mismo mensaje.
+        public bool ReminderEnabled { get; set; } = true;
+
+        public int ReminderDaysBefore { get; set; } = 3;
+
         public DateTime CreatedAt { get; set; }
             = DateTime.UtcNow;
 

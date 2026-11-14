@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MimaCare.Domain.Common;
 using MimaCare.Domain.Entities;
+using MimaCare.Domain.Enums;
 using MimaCare.Domain.Interfaces;
 using MimaCare.Infrastructure.Context;
 using MimaCare.Infrastructure.Repositories.Abstraction;
@@ -136,6 +137,37 @@ namespace MimaCare.Infrastructure.Repositories
                 PageSize = pageSize,
                 TotalCount = totalCount
             };
+        }
+
+        public async Task<IReadOnlyList<Appointment>> GetPendingBetweenAsync(DateOnly from, DateOnly to)
+        {
+            return await _context.Appointments
+                .AsNoTracking()
+                .Include(a => a.Clinic)
+                .Include(a => a.Patient)
+                .Include(a => a.Doctor)
+                .ThenInclude(d => d.User)
+                .Include(a => a.Branch)
+                .Where(a =>
+                    a.Status == AppointmentStatus.Pending &&
+                    a.AppointmentDate >= from &&
+                    a.AppointmentDate <= to)
+                .OrderBy(a => a.AppointmentDate)
+                .ThenBy(a => a.StartTime)
+                .ToListAsync();
+        }
+
+        public async Task<IReadOnlyList<Appointment>> GetByDoctorInRangeAsync(Guid doctorId, DateOnly from, DateOnly to)
+        {
+            return await _context.Appointments
+                .AsNoTracking()
+                .Where(a =>
+                    a.DoctorId == doctorId &&
+                    a.AppointmentDate >= from &&
+                    a.AppointmentDate <= to &&
+                    a.Status != AppointmentStatus.Cancelled &&
+                    a.Status != AppointmentStatus.Rejected)
+                .ToListAsync();
         }
     }
 }

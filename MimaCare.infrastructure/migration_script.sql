@@ -511,3 +511,87 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    ALTER TABLE "Clinics" ADD "ReminderDaysBefore" integer NOT NULL DEFAULT 3;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    ALTER TABLE "Clinics" ADD "ReminderEnabled" boolean NOT NULL DEFAULT TRUE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE TABLE "AppointmentConfirmations" (
+        "Id" uuid NOT NULL,
+        "ClinicId" uuid NOT NULL,
+        "AppointmentId" uuid NOT NULL,
+        "PatientId" uuid NOT NULL,
+        "Token" character varying(64) NOT NULL,
+        "Status" integer NOT NULL,
+        "ProviderMessageId" text,
+        "Attempts" integer NOT NULL,
+        "SentAt" timestamp with time zone NOT NULL,
+        "RespondedAt" timestamp with time zone,
+        "ResponseText" text,
+        "Error" text,
+        CONSTRAINT "PK_AppointmentConfirmations" PRIMARY KEY ("Id"),
+        CONSTRAINT "FK_AppointmentConfirmations_Appointments_AppointmentId" FOREIGN KEY ("AppointmentId") REFERENCES "Appointments" ("Id") ON DELETE CASCADE,
+        CONSTRAINT "FK_AppointmentConfirmations_Clinics_ClinicId" FOREIGN KEY ("ClinicId") REFERENCES "Clinics" ("Id"),
+        CONSTRAINT "FK_AppointmentConfirmations_Patients_PatientId" FOREIGN KEY ("PatientId") REFERENCES "Patients" ("Id")
+    );
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE INDEX "IX_AppointmentConfirmations_AppointmentId_SentAt" ON "AppointmentConfirmations" ("AppointmentId", "SentAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE INDEX "IX_AppointmentConfirmations_ClinicId" ON "AppointmentConfirmations" ("ClinicId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE INDEX "IX_AppointmentConfirmations_PatientId" ON "AppointmentConfirmations" ("PatientId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE INDEX "IX_AppointmentConfirmations_Status_SentAt" ON "AppointmentConfirmations" ("Status", "SentAt");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    CREATE UNIQUE INDEX "IX_AppointmentConfirmations_Token" ON "AppointmentConfirmations" ("Token");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114205600_AddAppointmentWhatsAppConfirmations') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261114205600_AddAppointmentWhatsAppConfirmations', '10.0.7');
+    END IF;
+END $EF$;
+COMMIT;
+

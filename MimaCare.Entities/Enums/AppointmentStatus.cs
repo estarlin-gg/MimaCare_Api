@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-
-namespace MimaCare.Domain.Enums
+﻿namespace MimaCare.Domain.Enums
 {
     public enum AppointmentStatus
     {
@@ -10,6 +6,13 @@ namespace MimaCare.Domain.Enums
         Confirmed = 2,
         Completed = 3,
         Cancelled = 4,
-        Rejected = 5
+        Rejected = 5,
+
+        /// <summary>
+        /// El paciente solicitó cambiar la cita (por ejemplo, respondiendo
+        /// "Cambiar" al recordatorio de WhatsApp). Queda pendiente de que
+        /// elija un nuevo horario o de que la clínica la reprograme.
+        /// </summary>
+        RescheduleRequested = 6
     }
 }

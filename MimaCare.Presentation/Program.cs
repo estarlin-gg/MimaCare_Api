@@ -24,6 +24,8 @@ using MimaCare.Presentation.Middlewares;
 using MimaCare.Domain.Interfaces;
 using MimaCare.Infrastructure.Persistence;
 using MimaCare.Presentation.Configuration;
+using MimaCare.Presentation.WhatsApp;
+using MimaCare.Presentation.Workers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -179,6 +181,24 @@ builder.Services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
 
 builder.Services.AddScoped<IBranchService, BranchService>();
 
+builder.Services.AddScoped<IClinicService, ClinicService>();
+
+builder.Services.AddScoped<IAppointmentReminderService, AppointmentReminderService>();
+
+builder.Services.AddScoped<IAppointmentResponseService, AppointmentResponseService>();
+
+
+// WHATSAPP
+// Meta Cloud API. Sin PhoneNumberId/AccessToken envía en modo simulación
+// (solo log), para poder probar recordatorios sin credenciales.
+
+builder.Services.Configure<WhatsAppOptions>(
+    builder.Configuration.GetSection("WhatsApp"));
+
+builder.Services.AddHttpClient<IWhatsAppService, MetaWhatsAppService>();
+
+builder.Services.AddHostedService<AppointmentReminderWorker>();
+
 
 // REPOSITORIES
 
@@ -189,6 +209,8 @@ builder.Services.AddScoped<IDoctorRepository, DoctorRepository>();
 builder.Services.AddScoped<IPatientRepository,PatientRepository>();
 
 builder.Services.AddScoped<IAppointmentRepository, AppointmentRepository>();
+
+builder.Services.AddScoped<IAppointmentConfirmationRepository, AppointmentConfirmationRepository>();
 
 builder.Services.AddScoped<IDoctorScheduleRepository, DoctorScheduleRepository>();
 
@@ -270,6 +292,21 @@ startupLogger.LogInformation(
     app.Environment.EnvironmentName,
     AppConfiguration.DescribeTarget(
         app.Configuration.GetConnectionString("DefaultConnection")!));
+
+var whatsAppOptions =
+    app.Configuration.GetSection("WhatsApp").Get<WhatsAppOptions>()
+    ?? new WhatsAppOptions();
+
+startupLogger.LogInformation(
+    "WhatsApp: {Mode} | zona horaria {TimeZone} | worker {Worker}. " +
+    "Webhook: POST /api/whatsapp/webhook",
+    whatsAppOptions.IsConfigured
+        ? "Meta Cloud API configurado"
+        : "modo simulación (faltan PhoneNumberId/AccessToken, los mensajes solo se registran)",
+    whatsAppOptions.TimeZone,
+    whatsAppOptions.WorkerEnabled
+        ? $"cada {whatsAppOptions.WorkerIntervalMinutes} min"
+        : "desactivado");
 
 using (var scope = app.Services.CreateScope())
 {

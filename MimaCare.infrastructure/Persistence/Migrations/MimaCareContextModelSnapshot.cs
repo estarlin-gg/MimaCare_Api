@@ -288,6 +288,63 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                     b.ToTable("Appointments");
                 });
 
+            modelBuilder.Entity("MimaCare.Domain.Entities.AppointmentConfirmation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ClinicId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Error")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PatientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProviderMessageId")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ResponseText")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("AppointmentId", "SentAt");
+
+                    b.HasIndex("Status", "SentAt");
+
+                    b.ToTable("AppointmentConfirmations");
+                });
+
             modelBuilder.Entity("MimaCare.Domain.Entities.Branch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -348,6 +405,16 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid?>("PlanId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("ReminderDaysBefore")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(3);
+
+                    b.Property<bool>("ReminderEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true);
 
                     b.HasKey("Id");
 
@@ -734,6 +801,33 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                     b.Navigation("Patient");
                 });
 
+            modelBuilder.Entity("MimaCare.Domain.Entities.AppointmentConfirmation", b =>
+                {
+                    b.HasOne("MimaCare.Domain.Entities.Appointment", "Appointment")
+                        .WithMany("Confirmations")
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MimaCare.Domain.Entities.Clinic", "Clinic")
+                        .WithMany()
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("MimaCare.Domain.Entities.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("Clinic");
+
+                    b.Navigation("Patient");
+                });
+
             modelBuilder.Entity("MimaCare.Domain.Entities.Branch", b =>
                 {
                     b.HasOne("MimaCare.Domain.Entities.Clinic", "Clinic")
@@ -857,6 +951,11 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                     b.Navigation("Doctor");
 
                     b.Navigation("UploadedFiles");
+                });
+
+            modelBuilder.Entity("MimaCare.Domain.Entities.Appointment", b =>
+                {
+                    b.Navigation("Confirmations");
                 });
 
             modelBuilder.Entity("MimaCare.Domain.Entities.Branch", b =>

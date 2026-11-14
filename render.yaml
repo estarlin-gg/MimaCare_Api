@@ -61,3 +61,25 @@ services:
       # por Bearer token, no por cookies). Descomenta solo si quieres restringir:
       # - key: Cors__AllowedOrigins
       #   value: https://mi-frontend.vercel.app,http://localhost:5173
+
+      # --- WhatsApp (recordatorios de cita) ---
+      # Sin estas variables la API arranca en modo simulación (solo escribe los
+      # recordatorios en el log). Para enviar de verdad:
+      #   1. Crea la plantilla en Meta (ver README > Recordatorios por WhatsApp).
+      #   2. Descomenta y completa las variables (marca los secretos con sync: false).
+      # - key: WhatsApp__PhoneNumberId
+      #   value: "123456789012345"
+      # - key: WhatsApp__AccessToken
+      #   sync: false
+      # - key: WhatsApp__AppSecret
+      #   sync: false
+      # - key: WhatsApp__VerifyToken
+      #   sync: false
+      # - key: WhatsApp__TemplateName
+      #   value: recordatorio_cita
+      # - key: WhatsApp__TemplateLanguage
+      #   value: es
+      # - key: WhatsApp__WorkerEnabled
+      #   value: "true"
+      # - key: WhatsApp__TimeZone
+      #   value: America/Santo_Domingo

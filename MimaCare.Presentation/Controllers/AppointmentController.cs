@@ -13,10 +13,14 @@ namespace MimaCare.Presentation.Controllers
     public class AppointmentController : BaseController
     {
         private readonly IAppointmentService _appointmentService;
+        private readonly IAppointmentReminderService _reminderService;
 
-        public AppointmentController(IAppointmentService appointmentService)
+        public AppointmentController(
+            IAppointmentService appointmentService,
+            IAppointmentReminderService reminderService)
         {
             _appointmentService = appointmentService;
+            _reminderService = reminderService;
         }
 
         [HttpGet]
@@ -81,6 +85,25 @@ namespace MimaCare.Presentation.Controllers
         {
             var appointments = await _appointmentService.GetAppointmentsByPatientId(patientId, pagination);
             return Success(appointments);
+        }
+
+        /// <summary>
+        /// Envía ahora el recordatorio de WhatsApp de una cita concreta
+        /// (sin esperar al proceso automático).
+        /// </summary>
+        [HttpPost("{id:guid}/send-confirmation")]
+        public async Task<IActionResult> SendConfirmation(Guid id)
+        {
+            var confirmation = await _reminderService.SendForAppointmentAsync(id);
+            return Success(confirmation, "Confirmation reminder sent.");
+        }
+
+        /// <summary>Historial de recordatorios enviados para una cita.</summary>
+        [HttpGet("{id:guid}/confirmations")]
+        public async Task<IActionResult> GetConfirmations(Guid id)
+        {
+            var confirmations = await _reminderService.GetConfirmationsAsync(id);
+            return Success(confirmations);
         }
     }
 }

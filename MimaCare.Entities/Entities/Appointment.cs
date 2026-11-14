@@ -43,6 +43,10 @@ namespace MimaCare.Domain.Entities
 
         public Branch? CreatedBranch { get; set; }
 
+        // Recordatorios enviados al paciente para esta cita.
+        public ICollection<AppointmentConfirmation> Confirmations { get; set; }
+            = new List<AppointmentConfirmation>();
+
         public DateTime CreatedAt { get; set; }
             = DateTime.UtcNow;
     }

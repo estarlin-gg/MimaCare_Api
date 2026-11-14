@@ -35,6 +35,8 @@ namespace MimaCare.Infrastructure.Context
 
         public DbSet<DoctorBranch> DoctorBranches { get; set; }
 
+        public DbSet<AppointmentConfirmation> AppointmentConfirmations { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -168,6 +170,49 @@ namespace MimaCare.Infrastructure.Context
             builder.Entity<RevokedToken>()
                 .HasIndex(x => x.Jti)
                 .IsUnique();
+
+            // Recordatorios de cita (WhatsApp)
+            builder.Entity<Clinic>()
+                .Property(x => x.ReminderEnabled)
+                .HasDefaultValue(true);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.ReminderDaysBefore)
+                .HasDefaultValue(3);
+
+            builder.Entity<AppointmentConfirmation>(entity =>
+            {
+                entity.Property(x => x.Token)
+                    .IsRequired()
+                    .HasMaxLength(64);
+
+                entity.HasIndex(x => x.Token)
+                    .IsUnique();
+
+                entity.HasIndex(x => new { x.AppointmentId, x.SentAt });
+
+                entity.HasIndex(x => new { x.Status, x.SentAt });
+
+                entity.Property(x => x.Status)
+                    .HasConversion<int>();
+
+                entity.HasOne(x => x.Appointment)
+                    .WithMany(x => x.Confirmations)
+                    .HasForeignKey(x => x.AppointmentId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // La cita ya arrastra sus confirmaciones al borrarse, así que
+                // estas relaciones no necesitan cascada (evita rutas duplicadas).
+                entity.HasOne(x => x.Clinic)
+                    .WithMany()
+                    .HasForeignKey(x => x.ClinicId)
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                entity.HasOne(x => x.Patient)
+                    .WithMany()
+                    .HasForeignKey(x => x.PatientId)
+                    .OnDelete(DeleteBehavior.NoAction);
+            });
 
             // Subscription plans (fixed ids so seeder/registration stay idempotent)
             builder.Entity<SubscriptionPlan>().HasData(
