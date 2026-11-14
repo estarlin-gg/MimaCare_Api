@@ -29,6 +29,7 @@ namespace MimaCare.Infrastructure.Repositories
         {
             var appointment = await _context.Appointments
                 .Include(a => a.Clinic)
+                    .ThenInclude(c => c.Plan)
                 .Include(a => a.Patient)
                 .Include(a => a.Doctor)
                 .ThenInclude(d => d.User)
@@ -144,6 +145,7 @@ namespace MimaCare.Infrastructure.Repositories
             return await _context.Appointments
                 .AsNoTracking()
                 .Include(a => a.Clinic)
+                    .ThenInclude(c => c.Plan)
                 .Include(a => a.Patient)
                 .Include(a => a.Doctor)
                 .ThenInclude(d => d.User)

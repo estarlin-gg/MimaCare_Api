@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Http;
 using MimaCare.Application.Common.Exceptions;
 using MimaCare.Application.Dtos.SubscriptionPlan;
 using MimaCare.Application.Interface;
@@ -66,6 +66,7 @@ namespace MimaCare.Application.Services
                 MaxBranches = dto.MaxBranches,
                 MaxDoctors = dto.MaxDoctors,
                 AllowsUnlimitedAppointments = dto.AllowsUnlimitedAppointments,
+                AllowsWhatsAppReminders = dto.AllowsWhatsAppReminders,
                 IsActive = true
             };
 
@@ -89,6 +90,7 @@ namespace MimaCare.Application.Services
             plan.MaxBranches = dto.MaxBranches;
             plan.MaxDoctors = dto.MaxDoctors;
             plan.AllowsUnlimitedAppointments = dto.AllowsUnlimitedAppointments;
+            plan.AllowsWhatsAppReminders = dto.AllowsWhatsAppReminders;
             plan.IsActive = dto.IsActive;
 
             await _unitOfWork.CommitAsync();
@@ -162,7 +164,8 @@ namespace MimaCare.Application.Services
                 CanCreateBranch = clinic.Plan == null || clinic.Plan.MaxBranches == null
                                     || branchCount < clinic.Plan.MaxBranches.Value,
                 CanCreateDoctor = clinic.Plan == null || clinic.Plan.MaxDoctors == null
-                                    || doctorCount < clinic.Plan.MaxDoctors.Value
+                                    || doctorCount < clinic.Plan.MaxDoctors.Value,
+                AllowsWhatsAppReminders = clinic.Plan?.AllowsWhatsAppReminders == true
             };
         }
 
@@ -184,6 +187,7 @@ namespace MimaCare.Application.Services
                 MaxBranches = p.MaxBranches,
                 MaxDoctors = p.MaxDoctors,
                 AllowsUnlimitedAppointments = p.AllowsUnlimitedAppointments,
+                AllowsWhatsAppReminders = p.AllowsWhatsAppReminders,
                 IsActive = p.IsActive
             };
         }

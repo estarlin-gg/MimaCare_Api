@@ -43,13 +43,17 @@ namespace MimaCare.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<IReadOnlyList<AppointmentConfirmation>> GetRecentPendingAsync(DateTime sinceUtc, int take = 300)
+        public async Task<IReadOnlyList<AppointmentConfirmation>> GetRecentPendingAsync(
+            DateTime sinceUtc,
+            Guid? clinicId = null,
+            int take = 300)
         {
             return await BaseQuery()
                 .Where(x =>
                     (x.Status == ConfirmationStatus.Sent ||
                      x.Status == ConfirmationStatus.RescheduleRequested) &&
-                    x.SentAt >= sinceUtc)
+                    x.SentAt >= sinceUtc &&
+                    (clinicId == null || x.ClinicId == clinicId))
                 .OrderByDescending(x => x.SentAt)
                 .Take(take)
                 .ToListAsync();

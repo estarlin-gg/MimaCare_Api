@@ -595,3 +595,115 @@ BEGIN
 END $EF$;
 COMMIT;
 
+START TRANSACTION;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "SubscriptionPlans" ADD "AllowsWhatsAppReminders" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppAccessToken" character varying(4096);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppEnabled" boolean NOT NULL DEFAULT FALSE;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppNumber" character varying(30);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppPhoneNumberId" character varying(64);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppTemplateLanguage" character varying(10);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppTemplateName" character varying(512);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppTokenUpdatedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppVerifiedAt" timestamp with time zone;
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    ALTER TABLE "Clinics" ADD "WhatsAppVerifiedName" character varying(150);
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    UPDATE "SubscriptionPlans" SET "AllowsWhatsAppReminders" = FALSE
+    WHERE "Id" = 'c3a00000-0000-4000-8000-000000000001';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    UPDATE "SubscriptionPlans" SET "AllowsWhatsAppReminders" = TRUE
+    WHERE "Id" = 'c3a00000-0000-4000-8000-000000000002';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    UPDATE "SubscriptionPlans" SET "AllowsWhatsAppReminders" = TRUE
+    WHERE "Id" = 'c3a00000-0000-4000-8000-000000000003';
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    CREATE UNIQUE INDEX "IX_Clinics_WhatsAppPhoneNumberId" ON "Clinics" ("WhatsAppPhoneNumberId");
+    END IF;
+END $EF$;
+
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261114214823_AddClinicWhatsAppConfiguration') THEN
+    INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+    VALUES ('20261114214823_AddClinicWhatsAppConfiguration', '10.0.7');
+    END IF;
+END $EF$;
+COMMIT;
+

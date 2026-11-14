@@ -24,6 +24,7 @@ using MimaCare.Presentation.Middlewares;
 using MimaCare.Domain.Interfaces;
 using MimaCare.Infrastructure.Persistence;
 using MimaCare.Presentation.Configuration;
+using MimaCare.Presentation.Security;
 using MimaCare.Presentation.WhatsApp;
 using MimaCare.Presentation.Workers;
 
@@ -189,11 +190,16 @@ builder.Services.AddScoped<IAppointmentResponseService, AppointmentResponseServi
 
 
 // WHATSAPP
-// Meta Cloud API. Sin PhoneNumberId/AccessToken envía en modo simulación
-// (solo log), para poder probar recordatorios sin credenciales.
+// Meta Cloud API con un número propio por clínica. El Super carga el número,
+// el PhoneNumberId y el token de cada clínica (el token se cifra en la BD).
+// Si WhatsApp:Enabled=false, el canal trabaja en modo simulación (solo log).
 
 builder.Services.Configure<WhatsAppOptions>(
     builder.Configuration.GetSection("WhatsApp"));
+
+builder.Services.AddSingleton<ISecretProtector, AesSecretProtector>();
+
+builder.Services.AddScoped<IWhatsAppCredentialsProvider, WhatsAppCredentialsProvider>();
 
 builder.Services.AddHttpClient<IWhatsAppService, MetaWhatsAppService>();
 
@@ -300,13 +306,21 @@ var whatsAppOptions =
 startupLogger.LogInformation(
     "WhatsApp: {Mode} | zona horaria {TimeZone} | worker {Worker}. " +
     "Webhook: POST /api/whatsapp/webhook",
-    whatsAppOptions.IsConfigured
-        ? "Meta Cloud API configurado"
-        : "modo simulación (faltan PhoneNumberId/AccessToken, los mensajes solo se registran)",
+    whatsAppOptions.IsSimulation
+        ? "modo simulación (WhatsApp:Enabled=false, los mensajes solo se registran)"
+        : "Meta Cloud API con número propio por clínica",
     whatsAppOptions.TimeZone,
     whatsAppOptions.WorkerEnabled
         ? $"cada {whatsAppOptions.WorkerIntervalMinutes} min"
         : "desactivado");
+
+if (!whatsAppOptions.IsSimulation &&
+    string.IsNullOrWhiteSpace(whatsAppOptions.TokenEncryptionKey))
+{
+    startupLogger.LogWarning(
+        "WhatsApp:TokenEncryptionKey no está configurada: no se podrán guardar " +
+        "los tokens de Meta de las clínicas.");
+}
 
 using (var scope = app.Services.CreateScope())
 {

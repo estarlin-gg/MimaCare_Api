@@ -23,6 +23,7 @@ namespace MimaCare.Application.Services
         private readonly IAppointmentRepository _appointmentRepository;
         private readonly IAppointmentConfirmationRepository _confirmationRepository;
         private readonly IWhatsAppService _whatsApp;
+        private readonly IWhatsAppCredentialsProvider _credentialsProvider;
         private readonly IUnitOfWork _unitOfWork;
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly WhatsAppOptions _options;
@@ -33,6 +34,7 @@ namespace MimaCare.Application.Services
             IAppointmentRepository appointmentRepository,
             IAppointmentConfirmationRepository confirmationRepository,
             IWhatsAppService whatsApp,
+            IWhatsAppCredentialsProvider credentialsProvider,
             IUnitOfWork unitOfWork,
             IHttpContextAccessor httpContextAccessor,
             IOptions<WhatsAppOptions> options,
@@ -41,6 +43,7 @@ namespace MimaCare.Application.Services
             _appointmentRepository = appointmentRepository;
             _confirmationRepository = confirmationRepository;
             _whatsApp = whatsApp;
+            _credentialsProvider = credentialsProvider;
             _unitOfWork = unitOfWork;
             _httpContextAccessor = httpContextAccessor;
             _options = options.Value;
@@ -63,6 +66,15 @@ namespace MimaCare.Application.Services
 
                 if (appointment.Clinic == null || !appointment.Clinic.ReminderEnabled)
                 {
+                    continue;
+                }
+
+                if (!_credentialsProvider.IsEligible(appointment.Clinic))
+                {
+                    _logger.LogDebug(
+                        "Cita {AppointmentId}: la clínica no puede enviar WhatsApp ({Reason}).",
+                        appointment.Id,
+                        _credentialsProvider.EligibilityError(appointment.Clinic));
                     continue;
                 }
 
@@ -127,6 +139,22 @@ namespace MimaCare.Application.Services
             {
                 throw new BadRequestException(
                     "No se puede enviar el recordatorio de una cita cancelada, rechazada o completada.");
+            }
+
+            if (appointment.Clinic == null ||
+                !_credentialsProvider.IsEligible(appointment.Clinic))
+            {
+                var reason = appointment.Clinic == null
+                    ? "La cita no tiene clínica asociada."
+                    : _credentialsProvider.EligibilityError(appointment.Clinic);
+
+                if (appointment.Clinic != null &&
+                    !_credentialsProvider.PlanAllowsWhatsApp(appointment.Clinic))
+                {
+                    throw new ForbiddenException(reason);
+                }
+
+                throw new BadRequestException(reason);
             }
 
             if (GetUserRoles().Contains(Roles.Doctor))
@@ -199,7 +227,9 @@ namespace MimaCare.Application.Services
                 TimeText = ClinicTime.FormatTime(appointment.StartTime)
             };
 
-            var result = await _whatsApp.SendConfirmationButtonsAsync(request);
+            var result = await _whatsApp.SendConfirmationButtonsAsync(
+                request,
+                _credentialsProvider.FromClinic(appointment.Clinic));
 
             if (result.Success)
             {

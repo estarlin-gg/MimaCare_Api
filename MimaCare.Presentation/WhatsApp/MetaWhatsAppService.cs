@@ -9,11 +9,11 @@ using MimaCare.Application.Interface;
 namespace MimaCare.Presentation.WhatsApp
 {
     /// <summary>
-    /// Envío por la API oficial de WhatsApp (Meta Cloud API).
-    /// Si no hay PhoneNumberId/AccessToken configurados, entra en modo
-    /// simulación: escribe el mensaje en el log y devuelve un id ficticio,
-    /// de modo que todo el flujo (recordatorio → respuesta → cita) se pueda
-    /// probar sin credenciales.
+    /// Envío por la API oficial de WhatsApp (Meta Cloud API). Cada clínica usa
+    /// su propio PhoneNumberId y token: las credenciales llegan en cada envío.
+    /// Si el canal global está apagado (WhatsApp:Enabled=false), entra en modo
+    /// simulación: escribe el mensaje en el log y devuelve un id ficticio, de
+    /// modo que todo el flujo se pueda probar sin credenciales.
     /// </summary>
     public class MetaWhatsAppService : IWhatsAppService
     {
@@ -36,18 +36,19 @@ namespace MimaCare.Presentation.WhatsApp
             _logger = logger;
         }
 
-        public bool IsConfigured => _options.IsConfigured;
+        public bool IsSimulation => _options.IsSimulation;
 
         public string Mode => _options.Mode;
 
         public async Task<WhatsAppSendResult> SendConfirmationButtonsAsync(
             WhatsAppConfirmationRequest request,
+            WhatsAppCredentials credentials,
             CancellationToken cancellationToken = default)
         {
             // Fuera de la ventana de 24 h Meta exige una plantilla aprobada.
-            if (!string.IsNullOrWhiteSpace(_options.TemplateName))
+            if (!string.IsNullOrWhiteSpace(credentials.TemplateName))
             {
-                return await SendTemplateReminderAsync(request, cancellationToken);
+                return await SendTemplateReminderAsync(request, credentials, cancellationToken);
             }
 
             var payload = new Dictionary<string, object>
@@ -70,7 +71,7 @@ namespace MimaCare.Presentation.WhatsApp
                     },
                     ["footer"] = new Dictionary<string, object>
                     {
-                        ["text"] = _options.DisplayName
+                        ["text"] = DisplayName(credentials)
                     },
                     ["action"] = new Dictionary<string, object>
                     {
@@ -84,13 +85,18 @@ namespace MimaCare.Presentation.WhatsApp
                 }
             };
 
-            return await PostAsync(request.Phone, payload, cancellationToken);
+            return await PostAsync(credentials, request.Phone, payload, cancellationToken);
         }
 
         private async Task<WhatsAppSendResult> SendTemplateReminderAsync(
             WhatsAppConfirmationRequest request,
+            WhatsAppCredentials credentials,
             CancellationToken cancellationToken)
         {
+            var language = string.IsNullOrWhiteSpace(credentials.TemplateLanguage)
+                ? _options.TemplateLanguage
+                : credentials.TemplateLanguage;
+
             var payload = new Dictionary<string, object>
             {
                 ["messaging_product"] = "whatsapp",
@@ -99,10 +105,10 @@ namespace MimaCare.Presentation.WhatsApp
                 ["type"] = "template",
                 ["template"] = new Dictionary<string, object>
                 {
-                    ["name"] = _options.TemplateName,
+                    ["name"] = credentials.TemplateName,
                     ["language"] = new Dictionary<string, object>
                     {
-                        ["code"] = _options.TemplateLanguage
+                        ["code"] = language
                     },
                     ["components"] = new object[]
                     {
@@ -121,10 +127,11 @@ namespace MimaCare.Presentation.WhatsApp
                 }
             };
 
-            return await PostAsync(request.Phone, payload, cancellationToken);
+            return await PostAsync(credentials, request.Phone, payload, cancellationToken);
         }
 
         public async Task<WhatsAppSendResult> SendSlotListAsync(
+            WhatsAppCredentials credentials,
             string phone,
             string body,
             string buttonText,
@@ -165,7 +172,7 @@ namespace MimaCare.Presentation.WhatsApp
                     },
                     ["footer"] = new Dictionary<string, object>
                     {
-                        ["text"] = _options.DisplayName
+                        ["text"] = DisplayName(credentials)
                     },
                     ["action"] = new Dictionary<string, object>
                     {
@@ -182,10 +189,11 @@ namespace MimaCare.Presentation.WhatsApp
                 }
             };
 
-            return await PostAsync(phone, payload, cancellationToken);
+            return await PostAsync(credentials, phone, payload, cancellationToken);
         }
 
         public async Task<WhatsAppSendResult> SendTextAsync(
+            WhatsAppCredentials credentials,
             string phone,
             string body,
             CancellationToken cancellationToken = default)
@@ -203,15 +211,92 @@ namespace MimaCare.Presentation.WhatsApp
                 }
             };
 
-            return await PostAsync(phone, payload, cancellationToken);
+            return await PostAsync(credentials, phone, payload, cancellationToken);
+        }
+
+        public async Task<WhatsAppNumberInfo> GetPhoneNumberInfoAsync(
+            string phoneNumberId,
+            string accessToken,
+            CancellationToken cancellationToken = default)
+        {
+            if (IsSimulation)
+            {
+                return new WhatsAppNumberInfo
+                {
+                    Success = false,
+                    Error = "El canal está en modo simulación (WhatsApp:Enabled=false)."
+                };
+            }
+
+            if (string.IsNullOrWhiteSpace(phoneNumberId) ||
+                string.IsNullOrWhiteSpace(accessToken))
+            {
+                return new WhatsAppNumberInfo
+                {
+                    Success = false,
+                    Error = "Faltan el PhoneNumberId o el token."
+                };
+            }
+
+            var url =
+                $"https://graph.facebook.com/{_options.ApiVersion.Trim('/')}/{phoneNumberId}" +
+                "?fields=display_phone_number,verified_name";
+
+            using var request = new HttpRequestMessage(HttpMethod.Get, url);
+
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", accessToken);
+
+            try
+            {
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+
+                var raw = await response.Content.ReadAsStringAsync(cancellationToken);
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    return new WhatsAppNumberInfo
+                    {
+                        Success = false,
+                        Error = ExtractError(raw) ?? $"{(int)response.StatusCode}: {raw}"
+                    };
+                }
+
+                using var document = JsonDocument.Parse(raw);
+                var root = document.RootElement;
+
+                return new WhatsAppNumberInfo
+                {
+                    Success = true,
+                    DisplayPhoneNumber = root.TryGetProperty("display_phone_number", out var display) &&
+                                         display.ValueKind == JsonValueKind.String
+                        ? display.GetString()
+                        : null,
+                    VerifiedName = root.TryGetProperty("verified_name", out var verified) &&
+                                   verified.ValueKind == JsonValueKind.String
+                        ? verified.GetString()
+                        : null
+                };
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Error validando el número de WhatsApp {PhoneNumberId}.", phoneNumberId);
+
+                return new WhatsAppNumberInfo
+                {
+                    Success = false,
+                    Error = ex.Message
+                };
+            }
         }
 
         private async Task<WhatsAppSendResult> PostAsync(
+            WhatsAppCredentials credentials,
             string phone,
             Dictionary<string, object> payload,
             CancellationToken cancellationToken)
         {
-            if (!IsConfigured)
+            if (IsSimulation)
             {
                 _logger.LogWarning(
                     "[WhatsApp · simulación] → {Phone} | {Payload}",
@@ -226,13 +311,22 @@ namespace MimaCare.Presentation.WhatsApp
                 };
             }
 
+            if (!credentials.HasCredentials)
+            {
+                return new WhatsAppSendResult
+                {
+                    Success = false,
+                    Error = "La clínica no tiene un número de WhatsApp configurado."
+                };
+            }
+
             var url =
-                $"https://graph.facebook.com/{_options.ApiVersion.Trim('/')}/{_options.PhoneNumberId}/messages";
+                $"https://graph.facebook.com/{_options.ApiVersion.Trim('/')}/{credentials.PhoneNumberId}/messages";
 
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
 
             request.Headers.Authorization =
-                new AuthenticationHeaderValue("Bearer", _options.AccessToken);
+                new AuthenticationHeaderValue("Bearer", credentials.AccessToken);
 
             request.Content = JsonContent.Create(payload);
 
@@ -275,6 +369,11 @@ namespace MimaCare.Presentation.WhatsApp
             }
         }
 
+        private string DisplayName(WhatsAppCredentials credentials)
+            => string.IsNullOrWhiteSpace(credentials.DisplayName)
+                ? _options.DisplayName
+                : credentials.DisplayName;
+
         private static Dictionary<string, object> QuickReply(string id, string title)
         {
             return new Dictionary<string, object>
@@ -314,6 +413,27 @@ namespace MimaCare.Presentation.WhatsApp
             catch (JsonException)
             {
                 // El envío fue exitoso aunque no se pudo leer el id.
+            }
+
+            return null;
+        }
+
+        private static string? ExtractError(string raw)
+        {
+            try
+            {
+                using var document = JsonDocument.Parse(raw);
+
+                if (document.RootElement.TryGetProperty("error", out var error) &&
+                    error.TryGetProperty("message", out var message) &&
+                    message.ValueKind == JsonValueKind.String)
+                {
+                    return message.GetString();
+                }
+            }
+            catch (JsonException)
+            {
+                // Se devuelve el cuerpo crudo.
             }
 
             return null;

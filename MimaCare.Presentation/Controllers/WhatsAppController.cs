@@ -123,17 +123,21 @@ namespace MimaCare.Presentation.Controllers
             return Ok(new { received = true });
         }
 
-        /// <summary>Estado del canal para que el frontend sepa si está en simulación.</summary>
+        /// <summary>
+        /// Estado global del canal. El detalle por clínica (plan, número y si
+        /// está habilitado) está en GET /api/clinic/reminders.
+        /// </summary>
         [HttpGet("status")]
         [Authorize]
         public IActionResult Status()
         {
             return Ok(new
             {
-                enabled = _whatsApp.IsConfigured,
+                enabled = !_whatsApp.IsSimulation,
                 mode = _whatsApp.Mode,
                 timeZone = _options.TimeZone,
-                workerEnabled = _options.WorkerEnabled
+                workerEnabled = _options.WorkerEnabled,
+                planGated = true
             });
         }
 

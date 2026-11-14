@@ -1,4 +1,4 @@
-namespace MimaCare.Application.Dtos.SubscriptionPlan
+﻿namespace MimaCare.Application.Dtos.SubscriptionPlan
 {
     public class PlanUsageDto
     {
@@ -11,5 +11,7 @@ namespace MimaCare.Application.Dtos.SubscriptionPlan
         public bool CanCreateBranch { get; set; }
 
         public bool CanCreateDoctor { get; set; }
+
+        public bool AllowsWhatsAppReminders { get; set; }
     }
 }

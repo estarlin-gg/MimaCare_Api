@@ -19,6 +19,12 @@ namespace MimaCare.Domain.Entities
 
         public bool AllowsUnlimitedAppointments { get; set; } = true;
 
+        /// <summary>
+        /// Si el plan incluye recordatorios de cita por WhatsApp. Lo activa o
+        /// desactiva el Super desde el endpoint de planes, sin tocar código.
+        /// </summary>
+        public bool AllowsWhatsAppReminders { get; set; }
+
         public bool IsActive { get; set; } = true;
 
         public DateTime CreatedAt { get; set; }

@@ -19,7 +19,10 @@ namespace MimaCare.Domain.Interfaces
         /// reprogramación) desde una fecha dada. Se usan para asociar
         /// respuestas de texto libre o de plantillas al paciente.
         /// </summary>
-        Task<IReadOnlyList<AppointmentConfirmation>> GetRecentPendingAsync(DateTime sinceUtc, int take = 300);
+        Task<IReadOnlyList<AppointmentConfirmation>> GetRecentPendingAsync(
+            DateTime sinceUtc,
+            Guid? clinicId = null,
+            int take = 300);
 
         /// <summary>Solicitudes por estado, con la cita cargada.</summary>
         Task<IReadOnlyList<AppointmentConfirmation>> GetByStatusAsync(ConfirmationStatus status);

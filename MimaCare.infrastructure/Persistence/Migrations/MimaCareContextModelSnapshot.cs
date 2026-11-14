@@ -416,9 +416,45 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<string>("WhatsAppAccessToken")
+                        .HasMaxLength(4096)
+                        .HasColumnType("character varying(4096)");
+
+                    b.Property<bool>("WhatsAppEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("WhatsAppNumber")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("WhatsAppPhoneNumberId")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("WhatsAppTemplateLanguage")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("WhatsAppTemplateName")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("WhatsAppTokenUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("WhatsAppVerifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("WhatsAppVerifiedName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("WhatsAppPhoneNumberId")
+                        .IsUnique();
 
                     b.ToTable("Clinics");
                 });
@@ -643,6 +679,9 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                     b.Property<bool>("AllowsUnlimitedAppointments")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("AllowsWhatsAppReminders")
+                        .HasColumnType("boolean");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -670,6 +709,7 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c3a00000-0000-4000-8000-000000000001"),
                             AllowsUnlimitedAppointments = true,
+                            AllowsWhatsAppReminders = false,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "1 sucursal y hasta 3 doctores, citas ilimitadas.",
                             IsActive = true,
@@ -681,6 +721,7 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c3a00000-0000-4000-8000-000000000002"),
                             AllowsUnlimitedAppointments = true,
+                            AllowsWhatsAppReminders = true,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 1, 0, DateTimeKind.Utc),
                             Description = "Hasta 3 sucursales y doctores ilimitados, citas ilimitadas.",
                             IsActive = true,
@@ -691,6 +732,7 @@ namespace MimaCare.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c3a00000-0000-4000-8000-000000000003"),
                             AllowsUnlimitedAppointments = true,
+                            AllowsWhatsAppReminders = true,
                             CreatedAt = new DateTime(2025, 1, 1, 0, 0, 2, 0, DateTimeKind.Utc),
                             Description = "Sucursales y doctores ilimitados, citas ilimitadas, soporte custom.",
                             IsActive = true,

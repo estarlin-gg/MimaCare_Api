@@ -8,6 +8,7 @@ using MimaCare.Domain.Common;
 using MimaCare.Domain.Entities;
 using MimaCare.Domain.Enums;
 using MimaCare.Domain.Interfaces;
+using MimaCare.Infrastructure.Repositories.Abstraction;
 
 namespace MimaCare.Application.Services
 {
@@ -25,7 +26,9 @@ namespace MimaCare.Application.Services
         private readonly IAppointmentConfirmationRepository _confirmationRepository;
         private readonly IAppointmentRepository _appointmentRepository;
         private readonly IDoctorScheduleRepository _scheduleRepository;
+        private readonly IClinicRepository _clinicRepository;
         private readonly IWhatsAppService _whatsApp;
+        private readonly IWhatsAppCredentialsProvider _credentialsProvider;
         private readonly IUnitOfWork _unitOfWork;
         private readonly WhatsAppOptions _options;
         private readonly ILogger<AppointmentResponseService> _logger;
@@ -35,7 +38,9 @@ namespace MimaCare.Application.Services
             IAppointmentConfirmationRepository confirmationRepository,
             IAppointmentRepository appointmentRepository,
             IDoctorScheduleRepository scheduleRepository,
+            IClinicRepository clinicRepository,
             IWhatsAppService whatsApp,
+            IWhatsAppCredentialsProvider credentialsProvider,
             IUnitOfWork unitOfWork,
             IOptions<WhatsAppOptions> options,
             ILogger<AppointmentResponseService> logger)
@@ -43,7 +48,9 @@ namespace MimaCare.Application.Services
             _confirmationRepository = confirmationRepository;
             _appointmentRepository = appointmentRepository;
             _scheduleRepository = scheduleRepository;
+            _clinicRepository = clinicRepository;
             _whatsApp = whatsApp;
+            _credentialsProvider = credentialsProvider;
             _unitOfWork = unitOfWork;
             _options = options.Value;
             _logger = logger;
@@ -68,9 +75,21 @@ namespace MimaCare.Application.Services
 
             var (action, token, slot) = ParseReply(message);
 
+            // El webhook trae el número de la clínica que recibió el mensaje:
+            // con él se identifica la clínica y se responden los mensajes que
+            // no traen token (texto libre o respuesta de plantilla).
+            Clinic? inboundClinic = null;
+
+            if (!string.IsNullOrWhiteSpace(message.PhoneNumberId))
+            {
+                inboundClinic = await _clinicRepository
+                    .GetByWhatsAppPhoneNumberIdAsync(message.PhoneNumberId);
+            }
+
             if (string.IsNullOrEmpty(action))
             {
                 await SendTextAsync(
+                    inboundClinic,
                     phone,
                     "No entendí tu respuesta. Responde CONFIRMAR, CANCELAR o CAMBIAR para actualizar tu cita.");
 
@@ -92,12 +111,13 @@ namespace MimaCare.Application.Services
             if (confirmation == null &&
                 action is ConfirmAction or CancelAction or RescheduleAction)
             {
-                confirmation = await FindPendingByPhoneAsync(phone);
+                confirmation = await FindPendingByPhoneAsync(phone, inboundClinic?.Id);
             }
 
             if (confirmation?.Appointment == null)
             {
                 await SendTextAsync(
+                    inboundClinic,
                     phone,
                     "No encontramos una cita pendiente de confirmar con este número. " +
                     "Si necesitas ayuda, comunícate con la clínica.");
@@ -119,6 +139,7 @@ namespace MimaCare.Application.Services
                 or ConfirmationStatus.Rescheduled)
             {
                 await SendTextAsync(
+                    appointment.Clinic ?? inboundClinic,
                     phone,
                     BuildAlreadyAnsweredMessage(appointment, confirmation.Status));
 
@@ -136,6 +157,7 @@ namespace MimaCare.Application.Services
                 await _unitOfWork.CommitAsync();
 
                 await SendTextAsync(
+                    appointment.Clinic ?? inboundClinic,
                     phone,
                     $"La cita del {ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)} " +
                     "ya pasó. Comunícate con la clínica para agendar una nueva.");
@@ -170,6 +192,7 @@ namespace MimaCare.Application.Services
 
                     default:
                         await SendTextAsync(
+                            appointment.Clinic ?? inboundClinic,
                             phone,
                             "Responde CONFIRMAR, CANCELAR o CAMBIAR para actualizar tu cita.");
 
@@ -189,6 +212,7 @@ namespace MimaCare.Application.Services
                     appointment.Id);
 
                 await SendTextAsync(
+                    appointment.Clinic ?? inboundClinic,
                     phone,
                     "Ocurrió un problema al actualizar tu cita. La clínica se comunicará contigo.");
 
@@ -217,6 +241,7 @@ namespace MimaCare.Application.Services
             if (appointment.Status == AppointmentStatus.Cancelled)
             {
                 await SendTextAsync(
+                    appointment.Clinic,
                     phone,
                     $"Tu cita del {ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)} " +
                     "ya estaba cancelada. Si deseas otra fecha, escribe CAMBIAR.");
@@ -234,6 +259,7 @@ namespace MimaCare.Application.Services
             await _unitOfWork.CommitAsync();
 
             await SendTextAsync(
+                appointment.Clinic,
                 phone,
                 $"✅ ¡Gracias! Tu cita en {appointment.Clinic?.Name ?? _options.DisplayName} " +
                 $"del {ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)} " +
@@ -256,6 +282,7 @@ namespace MimaCare.Application.Services
             await _unitOfWork.CommitAsync();
 
             await SendTextAsync(
+                appointment.Clinic,
                 phone,
                 $"❌ Tu cita del {ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)} " +
                 "fue cancelada. Si deseas agendar en otra fecha, responde CAMBIAR.");
@@ -288,6 +315,7 @@ namespace MimaCare.Application.Services
             if (!TryParseSlot(slot, out var date, out var time))
             {
                 await SendTextAsync(
+                    appointment.Clinic,
                     phone,
                     "No pudimos leer el horario seleccionado. Escribe CAMBIAR para ver las opciones de nuevo.");
                 return;
@@ -313,6 +341,7 @@ namespace MimaCare.Application.Services
             if (!fitsSchedule)
             {
                 await SendTextAsync(
+                    appointment.Clinic,
                     phone,
                     "Ese horario ya no está disponible. Te muestro otras opciones.");
 
@@ -332,6 +361,7 @@ namespace MimaCare.Application.Services
             if (taken)
             {
                 await SendTextAsync(
+                    appointment.Clinic,
                     phone,
                     "Ese horario acaba de ocuparse. Te muestro otras opciones.");
 
@@ -352,6 +382,7 @@ namespace MimaCare.Application.Services
             await _unitOfWork.CommitAsync();
 
             await SendTextAsync(
+                appointment.Clinic,
                 phone,
                 $"✅ Tu cita quedó reprogramada para el " +
                 $"{ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)} " +
@@ -368,6 +399,7 @@ namespace MimaCare.Application.Services
             if (slots.Count == 0)
             {
                 await SendTextAsync(
+                    appointment.Clinic,
                     phone,
                     "Por ahora no hay horarios disponibles en los próximos días. " +
                     "La clínica te contactará para coordinar una nueva fecha.");
@@ -378,7 +410,16 @@ namespace MimaCare.Application.Services
                 $"Cita actual: {ClinicTime.FormatDateTime(appointment.AppointmentDate, appointment.StartTime)}\n\n" +
                 "Elige el nuevo horario que prefieras:";
 
+            if (appointment.Clinic == null)
+            {
+                _logger.LogWarning(
+                    "No se pudo enviar la lista de horarios de la cita {AppointmentId}: falta la clínica.",
+                    appointment.Id);
+                return;
+            }
+
             var result = await _whatsApp.SendSlotListAsync(
+                _credentialsProvider.FromClinic(appointment.Clinic),
                 phone,
                 body,
                 "Ver horarios",
@@ -477,11 +518,13 @@ namespace MimaCare.Application.Services
             return slots;
         }
 
-        private async Task<AppointmentConfirmation?> FindPendingByPhoneAsync(string phone)
+        private async Task<AppointmentConfirmation?> FindPendingByPhoneAsync(
+            string phone,
+            Guid? clinicId)
         {
             var since = DateTime.UtcNow.AddDays(-Math.Max(1, _options.ResponseLookbackDays));
 
-            var candidates = await _confirmationRepository.GetRecentPendingAsync(since);
+            var candidates = await _confirmationRepository.GetRecentPendingAsync(since, clinicId);
 
             var target = PhoneNumber.Last10(phone);
 
@@ -501,9 +544,20 @@ namespace MimaCare.Application.Services
             }
         }
 
-        private async Task SendTextAsync(string phone, string body)
+        private async Task SendTextAsync(Clinic? clinic, string phone, string body)
         {
-            var result = await _whatsApp.SendTextAsync(phone, body);
+            if (clinic == null)
+            {
+                _logger.LogWarning(
+                    "No se pudo responder por WhatsApp a {Phone}: no se identificó la clínica.",
+                    phone);
+                return;
+            }
+
+            var result = await _whatsApp.SendTextAsync(
+                _credentialsProvider.FromClinic(clinic),
+                phone,
+                body);
 
             if (!result.Success)
             {

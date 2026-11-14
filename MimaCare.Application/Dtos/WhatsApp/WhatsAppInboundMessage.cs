@@ -12,6 +12,9 @@ namespace MimaCare.Application.Dtos.WhatsApp
 
         public string? Type { get; set; }
 
+        /// <summary>Número de WhatsApp de la clínica que recibió el mensaje.</summary>
+        public string? PhoneNumberId { get; set; }
+
         /// <summary>Id del botón/opción pulsada (confirm:{token}, slot:...).</summary>
         public string? ReplyId { get; set; }
 

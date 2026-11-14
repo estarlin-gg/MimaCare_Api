@@ -23,7 +23,7 @@ Backend de **MimaCare**, un sistema para clínicas odontológicas que permite ge
   - No se permiten citas **solapadas** del mismo doctor (las canceladas/rechazadas no bloquean).
   - Estados: `Pending (1)`, `Confirmed (2)`, `Completed (3)`, `Cancelled (4)`, `Rejected (5)`, `RescheduleRequested (6)`.
   - Reasignación de cita a otro doctor, edición de cita y consultas por doctor/paciente/clínica o "mis citas" para el doctor.
-- **Recordatorios de cita por WhatsApp**: cada clínica define con cuántos días de anticipación avisar (`0–60`; por ejemplo 3 días o una semana). Un proceso en segundo plano envía el recordatorio y el paciente puede **Confirmar / Cancelar / Cambiar** desde el mismo mensaje. La respuesta actualiza la cita; si pide cambiar, el bot le ofrece los horarios libres del doctor y al elegir uno la cita se reprograma automáticamente. Ver [Recordatorios por WhatsApp](#recordatorios-por-whatsapp).
+- **Recordatorios de cita por WhatsApp**: el plan de la clínica debe incluir WhatsApp (`AllowsWhatsAppReminders`) y la clínica debe tener un número propio habilitado (lo configura `Super`). Cada clínica define con cuántos días de anticipación avisar (`0–60`; por ejemplo 3 días o una semana). Un proceso en segundo plano envía el recordatorio y el paciente puede **Confirmar / Cancelar / Cambiar** desde el mismo mensaje. La respuesta actualiza la cita; si pide cambiar, el bot le ofrece los horarios libres del doctor y al elegir uno la cita se reprograma automáticamente. Ver [Recordatorios por WhatsApp](#recordatorios-por-whatsapp).
 - **Paginación y búsqueda** en todos los endpoints de listado (`Page`, `PageSize` máx. 100, por defecto 10; `Search` en doctores y pacientes).
 - **Respuestas uniformes** `{ statusCode, message, data, success }` gracias a un middleware global de excepciones.
 
@@ -57,6 +57,8 @@ Relaciones principales:
 - `RevokedToken` guarda el `Jti` de los JWT revocados en logout.
 - `Clinic` 1—N `AppointmentConfirmation`; `Appointment` 1—N `AppointmentConfirmation`; `Patient` 1—N `AppointmentConfirmation`. Cada fila guarda el token del mensaje, estado, intentos, respuesta y error del envío de WhatsApp.
 - `Clinic.ReminderEnabled` y `Clinic.ReminderDaysBefore` configuran los recordatorios por clínica.
+- `SubscriptionPlan.AllowsWhatsAppReminders` decide qué planes incluyen WhatsApp (editable por `Super`).
+- `Clinic.WhatsAppEnabled`, `WhatsAppNumber`, `WhatsAppPhoneNumberId` y `WhatsAppAccessToken` guardan el número propio de cada clínica. El token se cifra con `WhatsApp:TokenEncryptionKey` y nunca se devuelve en la API.
 
 ---
 
@@ -150,10 +152,10 @@ Convención: `Bearer` token en el header `Authorization`. Los roles entre parén
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
 | GET | `/` | Clinic, Super | Catálogo de planes activos |
-| GET | `/my` | Clinic, Super | Plan de mi clínica + uso actual (`plan`, `branchCount`, `doctorCount`, `canCreateBranch`, `canCreateDoctor`) |
+| GET | `/my` | Clinic, Super | Plan de mi clínica + uso actual (`plan`, `branchCount`, `doctorCount`, `canCreateBranch`, `canCreateDoctor`, `allowsWhatsAppReminders`) |
 | GET | `/clinic/{clinicId}/usage` | Super | Uso de plan de **cualquier** clínica |
-| POST | `/` | Super | Crea un plan (`maxBranches`/`maxDoctors` nulos = ilimitado) |
-| PUT | `/{planId}` | Super | Actualiza un plan |
+| POST | `/` | Super | Crea un plan (`maxBranches`/`maxDoctors` nulos = ilimitado; `allowsWhatsAppReminders` define si incluye WhatsApp) |
+| PUT | `/{planId}` | Super | Actualiza un plan (incluye `allowsWhatsAppReminders`) |
 | PUT | `/{clinicId}/assign` | Super | Asigna un plan a una clínica (`{ planId }`) |
 
 ### Sucursales — `api/Branch` (Clinic/Super)
@@ -199,8 +201,8 @@ GET `/` · POST `/` · GET `/{id}` · PUT `/{id}` · DELETE `/{id}`
 
 ### Cómo funciona
 
-1. Cada clínica configura `ReminderEnabled` y `ReminderDaysBefore` (0–60 días).
-2. `AppointmentReminderWorker` revisa cada `WhatsApp:WorkerIntervalMinutes` (30 min por defecto) las citas **Pending** a las que les toca recordatorio según su clínica.
+1. Cada clínica debe cumplir dos requisitos: su **plan** incluye WhatsApp (`SubscriptionPlan.AllowsWhatsAppReminders`) y tiene un **número propio habilitado** (lo configura el `Super`). Después la clínica elige `ReminderEnabled` y `ReminderDaysBefore` (0–60 días).
+2. `AppointmentReminderWorker` revisa cada `WhatsApp:WorkerIntervalMinutes` (30 min por defecto) las citas **Pending** a las que les toca recordatorio según su clínica. Las clínicas sin plan o sin número habilitado se omiten.
 3. Se envía un mensaje con 3 botones: **Confirmar**, **Cancelar**, **Cambiar**.
 4. La respuesta del paciente la procesa el webhook (`POST /api/whatsapp/webhook`):
    - **Confirmar** → la cita pasa a `Confirmed`.
@@ -213,17 +215,20 @@ Los teléfonos se normalizan con `WhatsApp:DefaultCountryCode` (`809-555-1234` �
 
 ### Simulación (sin credenciales)
 
-Si `WhatsApp:PhoneNumberId` o `WhatsApp:AccessToken` están vacíos, el canal entra en **modo simulación**: no llama a Meta, escribe el mensaje completo en el log y el flujo funciona igual (se crean las confirmaciones y el webhook procesa respuestas). Esto permite probar todo en local. `WhatsApp:WorkerEnabled=false` desactiva solo el envío automático (el envío manual y el webhook siguen funcionando).
+`WhatsApp:Enabled=false` activa el **modo simulación**: no llama a Meta, escribe el mensaje completo en el log y el flujo funciona igual (se crean las confirmaciones y el webhook procesa respuestas). En `appsettings.Development.json` ya viene desactivado, así se prueba todo en local sin credenciales. `WhatsApp:WorkerEnabled=false` desactiva solo el envío automático (el envío manual y el webhook siguen funcionando).
+
+En producción `WhatsApp:Enabled=true`: cada envío usa el número y el token de la clínica. Si una clínica no está configurada, el worker la omite y el envío manual responde con un error claro.
 
 ### Configuración
 
 | Variable | Descripción |
 |---|---|
-| `WhatsApp__PhoneNumberId` | Id del número de WhatsApp Business (Meta). |
-| `WhatsApp__AccessToken` | Token permanente de la app de Meta. |
+| `WhatsApp__Enabled` | Interruptor global. `false` = simulación (solo log). En producción: `true`. |
 | `WhatsApp__AppSecret` | App Secret; si está, se valida `X-Hub-Signature-256` en el webhook. |
 | `WhatsApp__VerifyToken` | Token que se configura en el webhook de Meta. |
-| `WhatsApp__TemplateName` | Plantilla aprobada para enviar fuera de la ventana de 24 h (recomendado en producción). |
+| `WhatsApp__TokenEncryptionKey` | Clave para cifrar los tokens de Meta de cada clínica. **Obligatoria en producción**; si cambia, hay que volver a cargar los tokens. Acepta base64 de 32 bytes o cualquier texto (se deriva con SHA-256). |
+| `WhatsApp__VerifyNumberOnSave` | Si es `true`, al guardar el WhatsApp de una clínica se valida el número y el token contra Meta. |
+| `WhatsApp__TemplateName` | Plantilla global. Cada clínica puede definir la suya; si ninguna existe, se envía el mensaje interactivo (válido en simulación o dentro de la ventana de 24 h). |
 | `WhatsApp__TemplateLanguage` | Idioma de la plantilla (`es` por defecto). |
 | `WhatsApp__WorkerEnabled` | `false` desactiva el worker. |
 | `WhatsApp__WorkerIntervalMinutes` | Frecuencia del worker (30 por defecto, mínimo 1). |
@@ -232,16 +237,29 @@ Si `WhatsApp:PhoneNumberId` o `WhatsApp:AccessToken` están vacíos, el canal en
 
 Valores por defecto (no secretos): `ApiVersion` (`v21.0`), `DisplayName`, `MaxSendAttempts` (3), `RescheduleSearchDays` (14), `SlotStepMinutes`, `MinimumNoticeMinutes` (60), `MaxSlotsOffered` (10).
 
+El número y las credenciales **no** van en variables de entorno: son por clínica y se guardan en la BD.
+
 ### Configurar Meta (producción)
 
-1. Crea una app en [Meta for Developers](https://developers.facebook.com/) y agrega el producto **WhatsApp**.
-2. Obtén `PhoneNumberId` y un **token permanente** (System User) → `WhatsApp__PhoneNumberId` / `WhatsApp__AccessToken`.
-3. Webhook: URL `https://<tu-servicio>.onrender.com/api/whatsapp/webhook`, verify token = `WhatsApp__VerifyToken`, y suscribe el campo **messages**. Copia el **App Secret** a `WhatsApp__AppSecret`.
-4. **Plantilla (obligatoria para recordatorios proactivos):** Meta solo permite mensajes libres dentro de las 24 h posteriores al último mensaje del paciente. Crea una plantilla con:
+1. Crea una app en [Meta for Developers](https://developers.facebook.com/) y agrega el producto **WhatsApp**. La app de la plataforma debe tener acceso a la WABA de cada clínica (agrega cada número a la app o usa un System User con acceso a todas).
+2. Webhook: URL `https://<tu-servicio>.onrender.com/api/whatsapp/webhook`, verify token = `WhatsApp__VerifyToken`, y suscribe el campo **messages**. Copia el **App Secret** a `WhatsApp__AppSecret`.
+3. Para cada clínica, un `Super` carga su número con `PUT /api/clinic/{clinicId}/whatsapp`:
+   ```json
+   {
+     "enabled": true,
+     "number": "+1 809 555 1234",
+     "phoneNumberId": "123456789012345",
+     "accessToken": "<token de Meta con acceso a esa WABA>",
+     "templateName": "recordatorio_cita",
+     "templateLanguage": "es"
+   }
+   ```
+   Si `WhatsApp__VerifyNumberOnSave=true`, la API consulta Meta antes de guardar y rechaza números/tokens inválidos.
+4. **Plantilla (obligatoria para recordatorios proactivos):** Meta solo permite mensajes libres dentro de las 24 h posteriores al último mensaje del paciente. Créala en la WABA de cada clínica con:
    - Cuerpo: `Hola {{1}}, te recordamos tu cita en {{2}} el {{3}} a las {{4}}. ¿Podrás asistir?`
    - Botones de respuesta rápida: `Confirmar`, `Cancelar`, `Cambiar`.
-   - Define `WhatsApp__TemplateName` con el nombre de la plantilla. Si se deja vacío, se envía el mensaje interactivo (válido en simulación o dentro de la ventana de 24 h).
-5. En Render agrega las variables y redeploy.
+   - Si la clínica no define `templateName`, se usa `WhatsApp__TemplateName`. Si tampoco existe, se envía el mensaje interactivo.
+5. Asigna a la clínica un plan con `allowsWhatsAppReminders=true` (`PUT /api/subscriptionplan/{planId}`) y activa los recordatorios con `PUT /api/clinic/reminders`.
 
 > En el **plan free** de Render el servicio se duerme tras 15 min sin tráfico, así que el worker solo envía mientras está despierto. Para recordatorios puntuales puedes llamar `POST /api/whatsapp/reminders/run` (rol `Super`) o usar un plan pago.
 
@@ -249,9 +267,12 @@ Valores por defecto (no secretos): `ApiVersion` (`v21.0`), `DisplayName`, `MaxSe
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/api/clinic/reminders` | Clinic, Super | Configuración de recordatorios de la clínica |
-| PUT | `/api/clinic/reminders` | Clinic, Super | `{ "enabled": true, "daysBefore": 3 }` (0–60) |
-| GET | `/api/whatsapp/status` | Autenticado | `{ enabled, mode, timeZone, workerEnabled }` |
+| GET | `/api/clinic/reminders` | Clinic, Super | Configuración de recordatorios + estado del canal |
+| PUT | `/api/clinic/reminders` | Clinic, Super | `{ "enabled": true, "daysBefore": 3 }` (0–60). Falla si el plan no incluye WhatsApp o la clínica no tiene número habilitado |
+| GET | `/api/clinic/all` | Super | Clínicas con el estado de su WhatsApp |
+| GET | `/api/clinic/{clinicId}/whatsapp` | Super | Número y estado (el token nunca se devuelve) |
+| PUT | `/api/clinic/{clinicId}/whatsapp` | Super | Configura número, `phoneNumberId`, token y plantilla |
+| GET | `/api/whatsapp/status` | Autenticado | `{ enabled, mode, timeZone, workerEnabled, planGated }` |
 | GET | `/api/whatsapp/webhook` | Público | Verificación de Meta (`hub.challenge`) |
 | POST | `/api/whatsapp/webhook` | Público | Respuestas del paciente |
 | POST | `/api/whatsapp/reminders/run` | Super | Ejecuta el envío de recordatorios pendientes ahora |
@@ -266,8 +287,10 @@ curl -X POST http://localhost:5097/api/appointment/<id>/send-confirmation \
 # 2. Simula la pulsación de "Confirmar" (el token sale en el log de simulación)
 curl -X POST http://localhost:5097/api/whatsapp/webhook \
   -H "Content-Type: application/json" \
-  -d '{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages","value":{"messages":[{"from":"18095551234","id":"wamid.TEST","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"confirm:<token>","title":"Confirmar"}}}]}}]}]}'
+  -d '{"object":"whatsapp_business_account","entry":[{"changes":[{"field":"messages","value":{"metadata":{"phone_number_id":"<phoneNumberId de la clínica>"},"messages":[{"from":"18095551234","id":"wamid.TEST","type":"interactive","interactive":{"type":"button_reply","button_reply":{"id":"confirm:<token>","title":"Confirmar"}}}]}}]}]}'
 ```
+
+`metadata.phone_number_id` identifica la clínica que recibió el mensaje: es obligatorio para las respuestas de texto libre o de plantilla (las que no traen token). En simulación puedes omitirlo si la respuesta trae el token del botón.
 
 ---
 

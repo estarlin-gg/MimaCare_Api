@@ -36,5 +36,40 @@ namespace MimaCare.Presentation.Controllers
             var settings = await _clinicService.UpdateReminderSettingsAsync(dto);
             return Success(settings, "Reminder settings updated.");
         }
+
+        /// <summary>
+        /// Lista de clínicas con el estado de su WhatsApp (solo Super). Con el
+        /// ID de cada clínica se configura su número y credenciales.
+        /// </summary>
+        [HttpGet("all")]
+        [Authorize(Roles = "Super")]
+        public async Task<IActionResult> GetAllClinics()
+        {
+            var clinics = await _clinicService.GetAllClinicsAsync();
+            return Success(clinics);
+        }
+
+        /// <summary>Estado del WhatsApp de una clínica (solo Super).</summary>
+        [HttpGet("{clinicId:guid}/whatsapp")]
+        [Authorize(Roles = "Super")]
+        public async Task<IActionResult> GetClinicWhatsApp(Guid clinicId)
+        {
+            var clinic = await _clinicService.GetClinicWhatsAppAsync(clinicId);
+            return Success(clinic);
+        }
+
+        /// <summary>
+        /// Configura el número propio de WhatsApp de la clínica. El token se
+        /// guarda cifrado y nunca se devuelve en las respuestas.
+        /// </summary>
+        [HttpPut("{clinicId:guid}/whatsapp")]
+        [Authorize(Roles = "Super")]
+        public async Task<IActionResult> UpdateClinicWhatsApp(
+            Guid clinicId,
+            UpdateClinicWhatsAppDto dto)
+        {
+            var clinic = await _clinicService.UpdateClinicWhatsAppAsync(clinicId, dto);
+            return Success(clinic, "WhatsApp settings updated.");
+        }
     }
 }

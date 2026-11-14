@@ -180,6 +180,36 @@ namespace MimaCare.Infrastructure.Context
                 .Property(x => x.ReminderDaysBefore)
                 .HasDefaultValue(3);
 
+            // WhatsApp propio de cada clínica (lo configura el Super).
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppNumber)
+                .HasMaxLength(30);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppPhoneNumberId)
+                .HasMaxLength(64);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppAccessToken)
+                .HasMaxLength(4096);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppTemplateName)
+                .HasMaxLength(512);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppTemplateLanguage)
+                .HasMaxLength(10);
+
+            builder.Entity<Clinic>()
+                .Property(x => x.WhatsAppVerifiedName)
+                .HasMaxLength(150);
+
+            // Un número de WhatsApp pertenece a una sola clínica.
+            builder.Entity<Clinic>()
+                .HasIndex(x => x.WhatsAppPhoneNumberId)
+                .IsUnique();
+
             builder.Entity<AppointmentConfirmation>(entity =>
             {
                 entity.Property(x => x.Token)
@@ -221,6 +251,7 @@ namespace MimaCare.Infrastructure.Context
                     Id = new Guid("c3a00000-0000-4000-8000-000000000001"),
                     Name = "Básico",
                     Description = "1 sucursal y hasta 3 doctores, citas ilimitadas.",
+                    AllowsWhatsAppReminders = false,
                     MaxBranches = 1,
                     MaxDoctors = 3,
                     AllowsUnlimitedAppointments = true,
@@ -231,6 +262,7 @@ namespace MimaCare.Infrastructure.Context
                     Id = new Guid("c3a00000-0000-4000-8000-000000000002"),
                     Name = "Profesional",
                     Description = "Hasta 3 sucursales y doctores ilimitados, citas ilimitadas.",
+                    AllowsWhatsAppReminders = true,
                     MaxBranches = 3,
                     MaxDoctors = null,
                     AllowsUnlimitedAppointments = true,
@@ -241,6 +273,7 @@ namespace MimaCare.Infrastructure.Context
                     Id = new Guid("c3a00000-0000-4000-8000-000000000003"),
                     Name = "Enterprise",
                     Description = "Sucursales y doctores ilimitados, citas ilimitadas, soporte custom.",
+                    AllowsWhatsAppReminders = true,
                     MaxBranches = null,
                     MaxDoctors = null,
                     AllowsUnlimitedAppointments = true,

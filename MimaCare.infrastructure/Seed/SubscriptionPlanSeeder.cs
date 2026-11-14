@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using MimaCare.Domain.Entities;
 using MimaCare.Infrastructure.Context;
 
@@ -24,6 +24,7 @@ namespace MimaCare.Infrastructure.Seed
                     Id = BasicId,
                     Name = "Básico",
                     Description = "1 sucursal y hasta 3 doctores, citas ilimitadas.",
+                    AllowsWhatsAppReminders = false,
                     MaxBranches = 1,
                     MaxDoctors = 3,
                     AllowsUnlimitedAppointments = true,
@@ -39,6 +40,7 @@ namespace MimaCare.Infrastructure.Seed
                     Id = ProfessionalId,
                     Name = "Profesional",
                     Description = "Hasta 3 sucursales y doctores ilimitados, citas ilimitadas.",
+                    AllowsWhatsAppReminders = true,
                     MaxBranches = 3,
                     MaxDoctors = null,
                     AllowsUnlimitedAppointments = true,
@@ -54,6 +56,7 @@ namespace MimaCare.Infrastructure.Seed
                     Id = EnterpriseId,
                     Name = "Enterprise",
                     Description = "Sucursales y doctores ilimitados, citas ilimitadas, soporte custom.",
+                    AllowsWhatsAppReminders = true,
                     MaxBranches = null,
                     MaxDoctors = null,
                     AllowsUnlimitedAppointments = true,

@@ -43,12 +43,17 @@ namespace MimaCare.Presentation.WhatsApp
                         continue;
                     }
 
+                    var phoneNumberId = value.TryGetProperty("metadata", out var metadata)
+                        ? GetString(metadata, "phone_number_id")
+                        : null;
+
                     foreach (var message in messages.EnumerateArray())
                     {
                         var parsed = ParseMessage(message);
 
                         if (parsed != null)
                         {
+                            parsed.PhoneNumberId = phoneNumberId;
                             result.Add(parsed);
                         }
                     }

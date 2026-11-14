@@ -63,23 +63,36 @@ services:
       #   value: https://mi-frontend.vercel.app,http://localhost:5173
 
       # --- WhatsApp (recordatorios de cita) ---
-      # Sin estas variables la API arranca en modo simulación (solo escribe los
-      # recordatorios en el log). Para enviar de verdad:
-      #   1. Crea la plantilla en Meta (ver README > Recordatorios por WhatsApp).
-      #   2. Descomenta y completa las variables (marca los secretos con sync: false).
-      # - key: WhatsApp__PhoneNumberId
-      #   value: "123456789012345"
-      # - key: WhatsApp__AccessToken
-      #   sync: false
+      # Cada clínica usa su propio número. El Super lo configura con
+      # PUT /api/clinic/{clinicId}/whatsapp y el token queda cifrado en la BD
+      # con WhatsApp__TokenEncryptionKey (Render la genera y la mantiene).
+      #
+      # Para activar el canal real:
+      #   1. En Meta, agrega el número de cada clínica a la app y crea la
+      #      plantilla (ver README > Recordatorios por WhatsApp).
+      #   2. Copia el App Secret de Meta a WhatsApp__AppSecret (descomenta).
+      #   3. En el webhook de Meta usa la URL
+      #      https://<servicio>.onrender.com/api/whatsapp/webhook y el valor de
+      #      WhatsApp__VerifyToken que muestra Render.
+      #   4. Suscribe el campo "messages".
+      - key: WhatsApp__Enabled
+        value: "true"
+      - key: WhatsApp__TokenEncryptionKey
+        # ⚠️ No la cambies una vez cargados los tokens: dejarían de descifrarse.
+        generateValue: true
+      - key: WhatsApp__VerifyNumberOnSave
+        value: "true"
+      - key: WhatsApp__VerifyToken
+        generateValue: true
       # - key: WhatsApp__AppSecret
       #   sync: false
-      # - key: WhatsApp__VerifyToken
-      #   sync: false
-      # - key: WhatsApp__TemplateName
-      #   value: recordatorio_cita
-      # - key: WhatsApp__TemplateLanguage
-      #   value: es
-      # - key: WhatsApp__WorkerEnabled
-      #   value: "true"
-      # - key: WhatsApp__TimeZone
-      #   value: America/Santo_Domingo
+      - key: WhatsApp__TemplateName
+        value: ""
+      - key: WhatsApp__TemplateLanguage
+        value: es
+      - key: WhatsApp__WorkerEnabled
+        value: "true"
+      - key: WhatsApp__TimeZone
+        value: America/Santo_Domingo
+      - key: WhatsApp__DefaultCountryCode
+        value: "1"

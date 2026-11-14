@@ -1,14 +1,18 @@
 namespace MimaCare.Application.Common
 {
     /// <summary>
-    /// Configuración del canal de WhatsApp y de los recordatorios de citas.
+    /// Configuración global del canal de WhatsApp y de los recordatorios de
+    /// citas. Cada clínica tiene su propio número y credenciales (se guardan en
+    /// la entidad Clinic); aquí solo están los parámetros de la plataforma.
     /// Se enlaza desde la sección "WhatsApp" de appsettings.json y se puede
-    /// sobrescribir con variables de entorno (WhatsApp__PhoneNumberId, etc.).
+    /// sobrescribir con variables de entorno (WhatsApp__Enabled, etc.).
     /// </summary>
     public class WhatsAppOptions
     {
         /// <summary>
-        /// Interruptor general. Si es false, no se envía nada (modo simulación).
+        /// Interruptor general del canal. Si es false, no se envía nada a Meta
+        /// (modo simulación: los mensajes solo se escriben en el log). Es útil
+        /// en local y para apagar el canal sin borrar las credenciales.
         /// </summary>
         public bool Enabled { get; set; } = true;
 
@@ -17,12 +21,6 @@ namespace MimaCare.Application.Common
         /// no generar recordatorios automáticos).
         /// </summary>
         public bool WorkerEnabled { get; set; } = true;
-
-        /// <summary>Id del número de WhatsApp Business (Meta Cloud API).</summary>
-        public string PhoneNumberId { get; set; } = string.Empty;
-
-        /// <summary>Token permanente de la app de Meta.</summary>
-        public string AccessToken { get; set; } = string.Empty;
 
         /// <summary>App Secret de Meta: valida la firma de los webhooks.</summary>
         public string AppSecret { get; set; } = string.Empty;
@@ -38,13 +36,14 @@ namespace MimaCare.Application.Common
         /// <summary>Zona horaria con la que se calcula "hoy" y se muestran las citas.</summary>
         public string TimeZone { get; set; } = "America/Santo_Domingo";
 
-        /// <summary>Nombre que aparece en el pie de los mensajes.</summary>
+        /// <summary>Nombre por defecto en el pie de los mensajes.</summary>
         public string DisplayName { get; set; } = "MimaCare";
 
         /// <summary>
         /// Plantilla aprobada por Meta para enviar el recordatorio fuera de la
-        /// ventana de 24 h. Si está vacía se envía un mensaje interactivo
-        /// (solo válido dentro de la ventana de 24 h o en simulación).
+        /// ventana de 24 h. Cada clínica puede definir la suya; si no, se usa
+        /// esta. Si ambas están vacías se envía un mensaje interactivo (solo
+        /// válido dentro de la ventana de 24 h o en simulación).
         /// Plantilla esperada (cuerpo): "Hola {{1}}, te recordamos tu cita en
         /// {{2}} el {{3}} a las {{4}}. ¿Podrás asistir?" con botones de
         /// respuesta rápida: Confirmar / Cancelar / Cambiar.
@@ -52,6 +51,21 @@ namespace MimaCare.Application.Common
         public string TemplateName { get; set; } = string.Empty;
 
         public string TemplateLanguage { get; set; } = "es";
+
+        /// <summary>
+        /// Clave con la que se cifran los tokens de Meta de cada clínica antes
+        /// de guardarlos en la BD. Acepta base64 de 32 bytes o cualquier texto
+        /// (se deriva con SHA-256). En producción es OBLIGATORIA: si cambia, los
+        /// tokens guardados dejan de poder descifrarse y hay que volver a
+        /// cargarlos.
+        /// </summary>
+        public string TokenEncryptionKey { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Si es true, al guardar el WhatsApp de una clínica se consulta la API
+        /// de Meta para comprobar que el número y el token son válidos.
+        /// </summary>
+        public bool VerifyNumberOnSave { get; set; } = true;
 
         /// <summary>Cada cuántos minutos revisa el worker si hay recordatorios por enviar.</summary>
         public int WorkerIntervalMinutes { get; set; } = 30;
@@ -80,11 +94,12 @@ namespace MimaCare.Application.Common
         /// <summary>Días hacia atrás que se revisan para asociar una respuesta de texto.</summary>
         public int ResponseLookbackDays { get; set; } = 14;
 
-        public bool IsConfigured =>
-            Enabled &&
-            !string.IsNullOrWhiteSpace(PhoneNumberId) &&
-            !string.IsNullOrWhiteSpace(AccessToken);
+        /// <summary>
+        /// True cuando el canal global está apagado: no se llama a Meta y los
+        /// envíos solo se registran en el log.
+        /// </summary>
+        public bool IsSimulation => !Enabled;
 
-        public string Mode => IsConfigured ? "meta" : "simulation";
+        public string Mode => IsSimulation ? "simulation" : "meta";
     }
 }

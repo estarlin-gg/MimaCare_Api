@@ -1,4 +1,4 @@
-namespace MimaCare.Application.Dtos.SubscriptionPlan
+﻿namespace MimaCare.Application.Dtos.SubscriptionPlan
 {
     public class UpdateSubscriptionPlanDto
     {
@@ -11,6 +11,8 @@ namespace MimaCare.Application.Dtos.SubscriptionPlan
         public int? MaxDoctors { get; set; }
 
         public bool AllowsUnlimitedAppointments { get; set; } = true;
+
+        public bool AllowsWhatsAppReminders { get; set; }
 
         public bool IsActive { get; set; } = true;
     }

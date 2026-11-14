@@ -30,5 +30,25 @@ namespace MimaCare.Infrastructure.Repositories
                 .Include(c => c.Plan)
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
+
+        public async Task<IReadOnlyList<Clinic>> GetAllWithPlanAsync()
+        {
+            return await _context.Clinics
+                .Include(c => c.Plan)
+                .OrderBy(c => c.Name)
+                .ToListAsync();
+        }
+
+        public async Task<Clinic?> GetByWhatsAppPhoneNumberIdAsync(string phoneNumberId)
+        {
+            if (string.IsNullOrWhiteSpace(phoneNumberId))
+            {
+                return null;
+            }
+
+            return await _context.Clinics
+                .Include(c => c.Plan)
+                .FirstOrDefaultAsync(c => c.WhatsAppPhoneNumberId == phoneNumberId);
+        }
     }
 }
