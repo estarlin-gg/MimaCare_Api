@@ -62,6 +62,16 @@ services:
       # - key: Cors__AllowedOrigins
       #   value: https://mi-frontend.vercel.app,http://localhost:5173
 
+      # --- Super (administra planes y el WhatsApp de las clínicas) ---
+      # Si defines email y password, la API crea (o promueve) ese usuario con
+      # rol Super al arrancar. Es necesario para configurar cada clínica.
+      # - key: SuperUser__Email
+      #   value: admin@tudominio.com
+      # - key: SuperUser__Password
+      #   sync: false
+      # - key: SuperUser__ClinicId
+      #   value: "00000000-0000-0000-0000-000000000000"
+
       # --- WhatsApp (recordatorios de cita) ---
       # Cada clínica usa su propio número. El Super lo configura con
       # PUT /api/clinic/{clinicId}/whatsapp y el token queda cifrado en la BD

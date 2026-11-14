@@ -424,8 +424,13 @@ Si creas el servicio **a mano** (Web Service → Language **Docker** → Dockerf
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `SUPABASE_DB_PASSWORD` | *(contraseña de Supabase — secreto)* |
 | `Jwt__Key` | Cadena aleatoria de 32+ caracteres (o déjala que la genere Render) |
+| `SuperUser__Email` | Email del usuario **Super** que administra planes y WhatsApp |
+| `SuperUser__Password` | Contraseña de ese usuario (secreto) |
+| `WhatsApp__AppSecret` | App Secret de Meta (secreto, para validar el webhook) |
 
 Y en *Advanced → Health Check Path*: `/health`. Opcionalmente puedes sobreescribir `SUPABASE_DB_HOST`, `SUPABASE_DB_PORT`, `SUPABASE_DB_NAME` y `SUPABASE_DB_USER`.
+
+> Si defines `SuperUser__Email` y `SuperUser__Password`, la API crea ese usuario con rol `Super` al arrancar (o promueve uno existente). Es necesario para configurar el número de WhatsApp de cada clínica.
 
 > **No definas `PORT`**: Render la inyecta y el contenedor la respeta.
 

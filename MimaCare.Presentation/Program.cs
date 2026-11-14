@@ -346,6 +346,21 @@ using (var scope = app.Services.CreateScope())
         startupLogger);
 }
 
+// Crea/promueve el usuario Super solo si se configuró SuperUser:Email y
+// SuperUser:Password (variables SuperUser__Email / SuperUser__Password).
+using (var scope = app.Services.CreateScope())
+{
+    await DatabaseBootstrapper.RunAsync(
+        "SuperUserSeeder",
+        () => SuperUserSeeder.SeedAsync(
+            scope.ServiceProvider,
+            app.Configuration["SuperUser:Email"],
+            app.Configuration["SuperUser:Password"],
+            app.Configuration["SuperUser:ClinicId"],
+            startupLogger),
+        startupLogger);
+}
+
 using (var scope = app.Services.CreateScope())
 {
     var context = scope.ServiceProvider
