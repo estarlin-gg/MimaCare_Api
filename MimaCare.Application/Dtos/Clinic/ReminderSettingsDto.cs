@@ -38,6 +38,15 @@ namespace MimaCare.Application.Dtos.Clinic
         /// <summary>Número visible que verá el paciente.</summary>
         public string? WhatsAppNumber { get; set; }
 
+        /// <summary>Canal de WhatsApp habilitado para la clínica.</summary>
+        public bool WhatsAppChannelEnabled { get; set; }
+
+        /// <summary>Id del número en Meta (no es un secreto).</summary>
+        public string? WhatsAppPhoneNumberId { get; set; }
+
+        /// <summary>Indica si hay un token de Meta guardado (nunca se devuelve).</summary>
+        public bool HasAccessToken { get; set; }
+
         /// <summary>"meta" cuando envía de verdad, "simulation" cuando solo registra.</summary>
         public string WhatsAppMode { get; set; } = default!;
 

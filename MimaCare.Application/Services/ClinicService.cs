@@ -72,6 +72,29 @@ namespace MimaCare.Application.Services
             return MapReminderSettings(clinic);
         }
 
+        /// <summary>
+        /// Permite a la propia clínica configurar su canal de WhatsApp
+        /// (número, PhoneNumberId y token). El token se guarda cifrado.
+        /// </summary>
+        public async Task<ReminderSettingsDto> UpdateMyWhatsAppAsync(
+            UpdateMyClinicWhatsAppDto dto)
+        {
+            var clinic = await GetCurrentClinicAsync();
+
+            await UpdateClinicWhatsAppAsync(clinic.Id, new UpdateClinicWhatsAppDto
+            {
+                Enabled = dto.Enabled,
+                Number = dto.Number,
+                PhoneNumberId = dto.PhoneNumberId,
+                AccessToken = dto.AccessToken
+            });
+
+            var updated = await _clinicRepository.GetByIdWithPlanAsync(clinic.Id)
+                ?? throw new NotFoundException("Clinic not found.");
+
+            return MapReminderSettings(updated);
+        }
+
         public async Task<IReadOnlyList<ClinicWhatsAppDto>> GetAllClinicsAsync()
         {
             var clinics = await _clinicRepository.GetAllWithPlanAsync();
@@ -272,6 +295,9 @@ namespace MimaCare.Application.Services
                 WhatsAppEnabled = eligible,
                 WhatsAppConfigured = configured,
                 WhatsAppNumber = clinic.WhatsAppNumber,
+                WhatsAppChannelEnabled = clinic.WhatsAppEnabled,
+                WhatsAppPhoneNumberId = clinic.WhatsAppPhoneNumberId,
+                HasAccessToken = !string.IsNullOrWhiteSpace(clinic.WhatsAppAccessToken),
                 WhatsAppMode = _whatsApp.Mode,
                 TimeZone = _options.TimeZone,
                 WhatsAppIssue = eligible ? null : _credentialsProvider.EligibilityError(clinic)

@@ -38,6 +38,18 @@ namespace MimaCare.Presentation.Controllers
         }
 
         /// <summary>
+        /// La propia clínica configura el número y las credenciales de su
+        /// WhatsApp. El token se guarda cifrado y nunca se devuelve.
+        /// </summary>
+        [HttpPut("whatsapp")]
+        [Authorize(Roles = "Clinic")]
+        public async Task<IActionResult> UpdateMyWhatsApp(UpdateMyClinicWhatsAppDto dto)
+        {
+            var settings = await _clinicService.UpdateMyWhatsAppAsync(dto);
+            return Success(settings, "WhatsApp settings updated.");
+        }
+
+        /// <summary>
         /// Lista de clínicas con el estado de su WhatsApp (solo Super). Con el
         /// ID de cada clínica se configura su número y credenciales.
         /// </summary>
