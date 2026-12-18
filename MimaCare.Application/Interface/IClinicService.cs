@@ -8,9 +8,6 @@ namespace MimaCare.Application.Interface
 
         Task<ReminderSettingsDto> UpdateReminderSettingsAsync(UpdateReminderSettingsDto dto);
 
-        /// <summary>
-        /// La propia clínica configura su número y credenciales de WhatsApp.
-        /// </summary>
         Task<ReminderSettingsDto> UpdateMyWhatsAppAsync(UpdateMyClinicWhatsAppDto dto);
 
         /// <summary>Todas las clínicas con el estado de su WhatsApp (Super).</summary>

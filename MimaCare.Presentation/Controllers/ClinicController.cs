@@ -37,10 +37,6 @@ namespace MimaCare.Presentation.Controllers
             return Success(settings, "Reminder settings updated.");
         }
 
-        /// <summary>
-        /// La propia clínica configura el número y las credenciales de su
-        /// WhatsApp. El token se guarda cifrado y nunca se devuelve.
-        /// </summary>
         [HttpPut("whatsapp")]
         [Authorize(Roles = "Clinic")]
         public async Task<IActionResult> UpdateMyWhatsApp(UpdateMyClinicWhatsAppDto dto)

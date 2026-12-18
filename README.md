@@ -23,7 +23,7 @@ Backend de **MimaCare**, un sistema para clínicas odontológicas que permite ge
   - No se permiten citas **solapadas** del mismo doctor (las canceladas/rechazadas no bloquean).
   - Estados: `Pending (1)`, `Confirmed (2)`, `Completed (3)`, `Cancelled (4)`, `Rejected (5)`, `RescheduleRequested (6)`.
   - Reasignación de cita a otro doctor, edición de cita y consultas por doctor/paciente/clínica o "mis citas" para el doctor.
-- **Recordatorios de cita por WhatsApp**: el plan de la clínica debe incluir WhatsApp (`AllowsWhatsAppReminders`) y la clínica debe tener un número propio habilitado (la clínica lo configura desde Ajustes o el `Super`). Cada clínica define con cuántos días de anticipación avisar (`0–60`; por ejemplo 3 días o una semana). Un proceso en segundo plano envía el recordatorio y el paciente puede **Confirmar / Cancelar / Cambiar** desde el mismo mensaje. La respuesta actualiza la cita; si pide cambiar, el bot le ofrece los horarios libres del doctor y al elegir uno la cita se reprograma automáticamente. Ver [Recordatorios por WhatsApp](#recordatorios-por-whatsapp).
+- **Recordatorios de cita por WhatsApp**: el plan de la clínica debe incluir WhatsApp (`AllowsWhatsAppReminders`) y la clínica debe tener un número propio habilitado (el número visible lo edita la clínica; el token y el canal los administra el `Super`). Cada clínica define con cuántos días de anticipación avisar (`0–60`; por ejemplo 3 días o una semana). Un proceso en segundo plano envía el recordatorio y el paciente puede **Confirmar / Cancelar / Cambiar** desde el mismo mensaje. La respuesta actualiza la cita; si pide cambiar, el bot le ofrece los horarios libres del doctor y al elegir uno la cita se reprograma automáticamente. Ver [Recordatorios por WhatsApp](#recordatorios-por-whatsapp).
 - **Paginación y búsqueda** en todos los endpoints de listado (`Page`, `PageSize` máx. 100, por defecto 10; `Search` en doctores y pacientes).
 - **Respuestas uniformes** `{ statusCode, message, data, success }` gracias a un middleware global de excepciones.
 
@@ -201,7 +201,7 @@ GET `/` · POST `/` · GET `/{id}` · PUT `/{id}` · DELETE `/{id}`
 
 ### Cómo funciona
 
-1. Cada clínica debe cumplir dos requisitos: su **plan** incluye WhatsApp (`SubscriptionPlan.AllowsWhatsAppReminders`) y tiene un **número propio habilitado** (la clínica lo configura desde Ajustes con `PUT /api/clinic/whatsapp`; el `Super` también puede hacerlo con `PUT /api/clinic/{clinicId}/whatsapp`). Después la clínica elige `ReminderEnabled` y `ReminderDaysBefore` (0–60 días).
+1. Cada clínica debe cumplir dos requisitos: su **plan** incluye WhatsApp (`SubscriptionPlan.AllowsWhatsAppReminders`) y tiene un **número propio habilitado** (el `Super` configura el canal y el token con `PUT /api/clinic/{clinicId}/whatsapp`; la clínica puede editar su número visible con `PUT /api/clinic/whatsapp`). Después la clínica elige `ReminderEnabled` y `ReminderDaysBefore` (0–60 días).
 2. `AppointmentReminderWorker` revisa cada `WhatsApp:WorkerIntervalMinutes` (30 min por defecto) las citas **Pending** a las que les toca recordatorio según su clínica. Las clínicas sin plan o sin número habilitado se omiten.
 3. Se envía un mensaje con 3 botones: **Confirmar**, **Cancelar**, **Cambiar**.
 4. La respuesta del paciente la procesa el webhook (`POST /api/whatsapp/webhook`):
@@ -269,7 +269,7 @@ El número y las credenciales **no** van en variables de entorno: son por clíni
 |---|---|---|---|
 | GET | `/api/clinic/reminders` | Clinic, Super | Configuración de recordatorios + estado del canal |
 | PUT | `/api/clinic/reminders` | Clinic, Super | `{ "enabled": true, "daysBefore": 3 }` (0–60). Falla si el plan no incluye WhatsApp o la clínica no tiene número habilitado |
-| PUT | `/api/clinic/whatsapp` | Clinic | Configura el número, `phoneNumberId` y token de la propia clínica (el token se cifra y no se devuelve) |
+| PUT | `/api/clinic/whatsapp` | Clinic | Edita el número visible de WhatsApp de la propia clínica (el token y el canal los administra el Super) |
 | GET | `/api/clinic/all` | Super | Clínicas con el estado de su WhatsApp |
 | GET | `/api/clinic/{clinicId}/whatsapp` | Super | Número y estado (el token nunca se devuelve) |
 | PUT | `/api/clinic/{clinicId}/whatsapp` | Super | Configura número, `phoneNumberId`, token y plantilla |
